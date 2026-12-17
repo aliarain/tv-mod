@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose a design</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#111110;color:#f4f1ea;font:400 16px/1.5 system-ui,sans-serif;padding:40px clamp(16px,4vw,64px)}
+h1{font-size:28px;line-height:1.2;font-weight:600}
+header p,li p{color:#b5b0a5}
+ul{list-style:none;padding:0;margin-top:32px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:36px 28px}
+a{display:block;position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;outline:1px solid #33312d}
+a:hover{outline-color:#8d887c}
+a:focus-visible{outline:3px solid #f4f1ea;outline-offset:3px}
+iframe{width:100%;height:100%;border:0;pointer-events:none}
+h2{font-size:18px;font-weight:600;margin-top:12px}
+</style>
+</head>
+<body>
+<header><h1>Choose a design</h1><p>Open one to try it with your arrow keys, then pick its name in Command Code.</p></header>
+<ul id="list"></ul>
+<script src="design.js"></script>
+<script>
+TV_DESIGNS.forEach(function (d) {
+  var li = document.createElement('li'), url = './?design=' + d.id;
+  li.innerHTML = '<a target="_blank"><iframe tabindex="-1" aria-hidden="true"></iframe></a><h2></h2><p></p>';
+  li.querySelector('a').href = url;
+  li.querySelector('a').setAttribute('aria-label', 'Try ' + d.name);
+  li.querySelector('iframe').src = url;
+  li.querySelector('h2').textContent = d.name;
+  li.querySelector('p').textContent = d.about;
+  document.getElementById('list').appendChild(li);
+});
+</script>
+</body>
+</html>

@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
-import {existsSync, mkdirSync, mkdtempSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {test} from 'node:test';
-import mod, {applyListLook, buildPrompt} from './index.ts';
+import {DESIGNS} from './designs.ts';
+import mod, {addDesigns, buildPrompt, chooseDesign} from './index.ts';
 
 test('the prompt carries the request and keeps the TV safety rules', () => {
 	const prompt = buildPrompt('/x', 'dark dock, only Netflix');
-	assert.match(prompt, /What I want: dark dock, only Netflix/);
+	assert.match(prompt, /What I want to change: dark dock, only Netflix/);
 	assert.match(prompt, /Ask me before every command that contacts the TV/);
 	assert.match(prompt, /Do not change the TV's Home button/);
 	assert.match(buildPrompt('/x', ''), /First ask me/);
@@ -30,9 +31,30 @@ test('a failed download stops with a message and never starts the agent', async 
 	assert.equal(existsSync(dir), false, 'a half download must not look finished');
 });
 
-test('the List look refuses to patch code it does not recognise', () => {
+test('the designs refuse to patch code it does not recognise', () => {
 	const dir = mkdtempSync(join(tmpdir(), 'tv-mod-'));
 	mkdirSync(join(dir, 'app'));
 	writeFileSync(join(dir, 'app/main.js'), 'something else');
-	assert.throws(() => applyListLook(dir), /CleanFrame changed/);
+	assert.throws(() => addDesigns(dir), /CleanFrame changed/);
+});
+
+test('the chosen design is the one the page loads, and ?design= only previews', () => {
+	const dir = mkdtempSync(join(tmpdir(), 'tv-mod-'));
+	mkdirSync(join(dir, 'app'));
+	const load = (search: string) => {
+		const page: any = {};
+		const code = readFileSync(join(dir, 'app/design.js'), 'utf8');
+		new Function('window', 'location', 'document', code)(page, {search}, {documentElement: {}});
+		return page.TV_DESIGN.id;
+	};
+	for (const {id} of DESIGNS) {
+		chooseDesign(dir, id);
+		assert.equal(load(''), id);
+	}
+	assert.equal(load('?design=paper'), 'paper');
+	assert.equal(load('?design=nope'), DESIGNS.at(-1)?.id);
+});
+
+test('every design shows the app logos', () => {
+	for (const {look} of DESIGNS) assert.notEqual(look.apps, 'text');
 });
