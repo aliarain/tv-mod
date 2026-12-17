@@ -2,7 +2,7 @@
 
 Replace the cluttered Samsung Smart Hub look with a clean home screen of your own. `tv-mod` is a [Command Code](https://commandcode.ai) mod: type `/tv`, pick one of six designs, and your coding agent customises it and walks you through putting it on your Samsung Frame (Tizen) TV.
 
-[![Film of six custom Samsung Frame TV home screens hanging on a gallery wall](images/tv-mod.gif)](images/tv-mod.mp4)
+<a href="images/tv-mod.mp4"><img src="images/tv-mod.gif" width="100%" alt="Film of six custom Samsung Frame TV home screens hanging on a gallery wall"></a>
 
 [Watch the 33-second film with sound](images/tv-mod.mp4)
 
