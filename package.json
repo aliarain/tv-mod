@@ -1,0 +1,14 @@
+{
+	"name": "tv-mod",
+	"version": "0.1.0",
+	"private": true,
+	"description": "Build your own Samsung Frame home screen with one Command Code command: /tv.",
+	"keywords": ["cmd-mod", "cmd-mod-command"],
+	"type": "module",
+	"scripts": {
+		"test": "node --test"
+	},
+	"commandcode": {
+		"mods": ["./index.ts"]
+	}
+}
