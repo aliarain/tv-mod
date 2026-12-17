@@ -9,7 +9,7 @@ import mod, {addDesigns, buildPrompt, chooseDesign} from './index.ts';
 test('the prompt carries the request and keeps the TV safety rules', () => {
 	const prompt = buildPrompt('/x', 'dark dock, only Netflix');
 	assert.match(prompt, /What I want to change: dark dock, only Netflix/);
-	assert.match(prompt, /Ask me before every command that contacts the TV/);
+	assert.match(prompt, /Do not run commands that contact the TV/);
 	assert.match(prompt, /Do not change the TV's Home button/);
 	assert.match(buildPrompt('/x', ''), /First ask me/);
 });
@@ -36,6 +36,30 @@ test('the designs refuse to patch code it does not recognise', () => {
 	mkdirSync(join(dir, 'app'));
 	writeFileSync(join(dir, 'app/main.js'), 'something else');
 	assert.throws(() => addDesigns(dir), /CleanFrame changed/);
+});
+
+test('updating keeps styles the person changed and replaces untouched ones', () => {
+	const dir = mkdtempSync(join(tmpdir(), 'tv-mod-'));
+	mkdirSync(join(dir, 'app'));
+	const styles = join(dir, 'app/designs.css');
+	writeFileSync(join(dir, 'app/index.html'), '<link rel="stylesheet" href="style.css">\n<script src="device.js"></script>');
+	writeFileSync(
+		join(dir, 'app/main.js'),
+		`var KEY = 'cleanframe.home.v1'
+    }\n    return null;\n  }\n  function clean(
+row.className = 'ph-row k-' + it.kind
+  function refreshCatalog() {
+catalog.error = null; catalog.revision++;
+updateClock(); syncRotation();\n})();`,
+	);
+	addDesigns(dir);
+	writeFileSync(join(dir, '.local/designs.css'), 'old');
+	writeFileSync(styles, 'old');
+	addDesigns(dir);
+	assert.notEqual(readFileSync(styles, 'utf8'), 'old');
+	writeFileSync(styles, 'mine');
+	addDesigns(dir);
+	assert.equal(readFileSync(styles, 'utf8'), 'mine');
 });
 
 test('the chosen design is the one the page loads, and ?design= only previews', () => {

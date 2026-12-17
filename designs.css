@@ -24,8 +24,9 @@
 
 /* ---------- tv-mod: Marquee ---------- */
 .tv-marquee .l-list .ph-group{transform-origin:0 64px}
-.tv-marquee .l-list .ph-list:not(.is-compact) .ph-name{color:#0d0d0d;-webkit-text-stroke:5px #f6f1e7;paint-order:stroke fill;transition:color 220ms ease-out}
-.tv-marquee .l-list .ph-list:not(.is-compact) .ph-row.is-focus .ph-name{color:#ff6a2b;-webkit-text-stroke-color:#ff6a2b}
+/* The outline is made of shadows: TV browsers draw -webkit-text-stroke over the letters. */
+.tv-marquee .l-list .ph-list:not(.is-compact) .ph-name{--line:#f6f1e7;color:#0d0d0d;text-shadow:2.5px 0px 0 var(--line),2.3px 1px 0 var(--line),1.8px 1.8px 0 var(--line),1px 2.3px 0 var(--line),0px 2.5px 0 var(--line),-1px 2.3px 0 var(--line),-1.8px 1.8px 0 var(--line),-2.3px 1px 0 var(--line),-2.5px 0px 0 var(--line),-2.3px -1px 0 var(--line),-1.8px -1.8px 0 var(--line),-1px -2.3px 0 var(--line),0px -2.5px 0 var(--line),1px -2.3px 0 var(--line),1.8px -1.8px 0 var(--line),2.3px -1px 0 var(--line)!important;transition:color 220ms ease-out}
+.tv-marquee .l-list .ph-list:not(.is-compact) .ph-row.is-focus .ph-name{--line:#ff6a2b;color:#ff6a2b}
 .tv-marquee .l-list .ph-list:not(.is-compact) .ph-row{transition:transform var(--t) var(--ease),color 220ms ease-out}
 .tv-marquee .l-list .ph-list:not(.is-compact) .ph-row.is-focus{color:#ff6a2b}
 .tv-marquee .l-list.f-type .ph-list:not(.is-compact) .ph-row.is-focus .ph-group{transform:translate3d(44px,0,0) scale(1.28)}

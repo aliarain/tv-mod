@@ -1,6 +1,6 @@
 # tv-mod: custom home screens for Samsung The Frame TV
 
-Replace the cluttered Samsung Smart Hub look with a clean home screen of your own. `tv-mod` is a [Command Code](https://commandcode.ai) mod: type `/tv`, pick one of six designs, and your coding agent customises it and walks you through putting it on your Samsung Frame (Tizen) TV.
+Replace the cluttered Samsung Smart Hub look with a clean home screen of your own. `tv-mod` is a [Command Code](https://commandcode.ai) mod: type `/tv`, pick one of six designs, and it finds your Samsung Frame (Tizen) TV, connects to it and installs your new home screen.
 
 <a href="https://github.com/aliarain/tv-mod/raw/main/images/tv-mod.mp4"><img src="images/tv-mod.gif" width="100%" alt="Typing /tv on a framed Samsung TV, then six custom home screens one after another"></a>
 
@@ -16,7 +16,7 @@ Replace the cluttered Samsung Smart Hub look with a clean home screen of your ow
 
 ## Install
 
-You need [Command Code](https://commandcode.ai), macOS or Linux, git, Node and Python 3.10+.
+You need [Command Code](https://commandcode.ai), macOS or Linux, git, OpenSSL and Python 3.10+. You do not need Tizen Studio.
 
 ```sh
 npm i -g command-code
@@ -25,16 +25,35 @@ cmd mods add -g aliarain/tv-mod
 
 ## Use
 
-Start `cmd`, then type `/tv` and what you want to change:
+Start `cmd`, then type:
 
 ```text
-/tv only Netflix and YouTube
+/tv
 ```
 
 1. It downloads [CleanFrame](https://github.com/nthnclrk/CleanFrame) v0.9.0 to `~/cleanframe-tv`. This can take a few minutes the first time.
 2. Your browser opens a page with all six designs, live. Open one to try it with the arrow keys.
-3. Pick a design in Command Code. Type `/tv` again any time to switch.
-4. Command Code makes the changes you asked for, then offers to walk you through putting it on your TV.
+3. Pick a design in Command Code, then choose **Put it on my TV**.
+4. It does the rest and shows `TV ✓` with your TV's name in the status row when it is done.
+
+To change a design first, say what you want: `/tv only Netflix and YouTube`. When you are happy, type `/tv install`. Use `/tv install` for later updates too.
+
+### What it does, and what only you can do
+
+`/tv` finds the TV on your Wi-Fi, gets Samsung's connection tool from Samsung's server and checks it, connects, makes your certificates, then builds, signs, installs and opens the app.
+
+Samsung leaves two steps to you, once:
+
+1. **Turn on Developer Mode on the TV.** Open Apps, then App Settings, press 1 2 3 4 5 on the remote, turn Developer Mode on and enter the Host PC IP that `/tv` shows you. Then unplug the TV for 10 seconds and turn it back on.
+2. **Sign in to your Samsung account** on Samsung's own page, which `/tv` opens. It never sees your password.
+
+### If something goes wrong
+
+| What you see | What to do |
+| --- | --- |
+| No Samsung TV found | Turn the TV on, not in Art Mode, on the same Wi-Fi. On a Mac, allow your terminal in System Settings, Privacy & Security, Local Network. |
+| The TV only lets another address in | Enter the Host PC IP that `/tv` shows, then unplug the TV for 10 seconds. |
+| An older copy signed by someone else is on the TV | Delete CleanFrame from the TV's app list, then type `/tv install`. |
 
 Command Code asks before it touches files outside your current folder. Run `cmd` inside `~/cleanframe-tv` after the first time to avoid that.
 
@@ -42,17 +61,17 @@ Command Code asks before it touches files outside your current folder. Run `cmd`
 
 **Do I need a TV to try it?** No. Every design runs in your browser.
 
-**Which TVs does it work with?** CleanFrame targets Samsung TVs with Tizen 5.0 or newer. These six designs have been tested in a browser, not yet on a TV. LG webOS, Roku, Android TV and Google TV are not supported.
+**Which TVs does it work with?** CleanFrame targets Samsung TVs with Tizen 5.0 or newer. The six designs and the automatic install have been tested in a browser and with a simulated TV, not yet on a real one. If you try it, please [open an issue](https://github.com/aliarain/tv-mod/issues) with your TV model. LG webOS, Roku, Android TV and Google TV are not supported.
 
 **Does it replace the Home button?** No. You open it from your TV's app list.
 
-**Is it safe?** Installing your own app needs Samsung's Developer Mode, your own Samsung account and your own certificates, and is at your own risk. `/tv` tells the agent to ask you before every command that contacts the TV.
+**Is it safe?** Installing your own app needs Samsung's Developer Mode, your own Samsung account and your own certificates, and is at your own risk. `/tv` asks before it contacts your TV. Your certificates stay on your computer in `~/cleanframe-tv/.local`; keep that folder private. Samsung receives your TV's device ID, because the certificate is made for that one TV.
 
 **Can I add my own design?** Yes. Add an entry to `designs.ts` and its styles to `designs.css`. Each design keeps its own saved settings. Motion turns off when the device asks for reduced motion.
 
 ## Credits
 
-Built on [CleanFrame](https://github.com/nthnclrk/CleanFrame) by Nathan Clark (MIT code; its photos, fonts and logos have their own terms). This mod downloads CleanFrame and does not bundle it.
+Built on [CleanFrame](https://github.com/nthnclrk/CleanFrame) by Nathan Clark (MIT code; its photos, fonts and logos have their own terms). This mod downloads CleanFrame and does not bundle it. The certificate and signing steps follow Samsung's open source [tizen-agent-skills](https://github.com/Samsung/tizen-agent-skills) (Apache-2.0).
 
 Photos in the screenshots: [Ganapathy Kumar](https://unsplash.com/photos/n4VMQZIkgDg) (Drift) and [Hendrik Morkel](https://unsplash.com/photos/a-green-aurora-bore-over-a-body-of-water-uMHcl-SJ8Ko) (Aurora) on Unsplash, and [Hokusai's Red Fuji](https://www.metmuseum.org/art/collection/search/57007) from The Met (Museum).
 

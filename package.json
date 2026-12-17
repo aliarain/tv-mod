@@ -1,8 +1,8 @@
 {
 	"name": "tv-mod",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"private": true,
-	"description": "Custom home screens for Samsung The Frame and Tizen TVs: pick one of six designs with one Command Code command, /tv.",
+	"description": "Custom home screens for Samsung The Frame and Tizen TVs: pick one of six designs and put it on your TV with one Command Code command, /tv.",
 	"keywords": [
 		"cmd-mod",
 		"cmd-mod-command",
