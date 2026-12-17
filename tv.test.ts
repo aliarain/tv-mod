@@ -124,13 +124,9 @@ test('from a TV with Developer Mode off to an installed, correctly signed app', 
 	let signIns = 0;
 	let checksum = '0'.repeat(64);
 	const requests: string[] = [];
-	let tvHost = '';
 	globalThis.fetch = async (input: any, init: any = {}) => {
 		const url = String(input);
 		if (url.includes(':8001/')) {
-			const host = new URL(url).hostname;
-			tvHost ||= host;
-			if (host !== tvHost) throw new Error('nothing there');
 			return tvInfo(isDeveloperOn ? '1' : '0');
 		}
 		if (url.includes('pkg_list_')) return new Response(`Package : sdb\nPath : /binary/sdb_1.zip\nSHA256 : ${checksum}\n\nPackage : other\n`);
@@ -147,6 +143,7 @@ test('from a TV with Developer Mode off to an installed, correctly signed app', 
 		}
 		throw new Error(`unexpected request to ${url}`);
 	};
+	const find = async () => [(await askTv('192.0.2.5', '192.0.2.2'))!];
 	const person = () =>
 		ui((title, labels) => {
 			if (/Developer Mode is off/.test(title)) isDeveloperOn = true;
@@ -158,12 +155,12 @@ test('from a TV with Developer Mode off to an installed, correctly signed app', 
 		await realFetch(new URL(url).searchParams.get('redirect_uri')!, {method: 'POST', body: `code=${encodeURIComponent(code)}&state=1`});
 	};
 
-	assert.match(await putOnTv(dir, exec, person(), openUrl), /did not match its checksum/);
+	assert.match(await putOnTv(dir, exec, person(), openUrl, find), /did not match its checksum/);
 	assert.equal(existsSync(join(dir, '.local/tv-tools/tools/sdb')), false);
 
 	checksum = createHash('sha256').update(zip).digest('hex');
 	const first = person();
-	assert.match(await putOnTv(dir, exec, first, openUrl), /^✓ Your home screen is open on Frame/);
+	assert.match(await putOnTv(dir, exec, first, openUrl, find), /^✓ Your home screen is open on Frame/);
 	assert.ok(first.said.some(text => /Host PC IP/.test(text)), 'the person is told what to do on the TV');
 	assert.ok(first.said.some(text => /^✓ Connected to Frame.*Tizen 8\.0/.test(text)), 'the person is told it is connected');
 	assert.match(String(first.status.at(-1)), /^TV ✓/);
@@ -171,7 +168,7 @@ test('from a TV with Developer Mode off to an installed, correctly signed app', 
 	for (const key of ['author.key', 'distributor.key'])
 		assert.equal(statSync(join(dir, '.local/samsung', key)).mode & 0o077, 0, `${key} must be private`);
 
-	assert.match(await putOnTv(dir, exec, person(), openUrl), /^✓/);
+	assert.match(await putOnTv(dir, exec, person(), openUrl, find), /^✓/);
 	assert.equal(signIns, 1, 'an update must not ask for another sign-in');
 
 	// Check the package with a separate XML reader, not the code that wrote it.

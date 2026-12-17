@@ -4,6 +4,7 @@ import {homedir} from 'node:os';
 import {join} from 'node:path';
 import type {ModApi} from '@commandcode/harness';
 import {DESIGNS} from './designs.ts';
+import {undoAndroidTv} from './android.ts';
 import {putOnTv} from './tv.ts';
 
 const REPO = 'https://github.com/nthnclrk/CleanFrame.git';
@@ -32,7 +33,7 @@ const KEEP_INSTALLED = `  function keepInstalled(entries) {
 `;
 
 export function buildPrompt(dir: string, request: string): string {
-	return `Help me make my own Samsung Frame TV home screen. The source is CleanFrame, in ${dir}. Its browser preview is already open at ${PREVIEW_URL}. The design I picked is set in app/design.js; app/designs.css holds the styles of all six. Do not edit the other designs.
+	return `Help me make my own TV home screen, for a Samsung TV or an Android TV. The source is CleanFrame, in ${dir}. Its browser preview is already open at ${PREVIEW_URL}. The design I picked is set in app/design.js; app/designs.css holds the styles of all six. Do not edit the other designs.
 
 ${request ? `What I want to change: ${request}` : 'First ask me, in one short question, which apps I use and what I want to change about the design.'}
 
@@ -158,8 +159,8 @@ export default function (cmd: ModApi): void {
 
 	cmd.addCommand({
 		name: 'tv',
-		description: 'Make your own Samsung Frame TV home screen and put it on your TV',
-		argumentHint: '[install, or what you want to change]',
+		description: 'Make your own Samsung or Android TV home screen and put it on your TV',
+		argumentHint: '[install, undo, or what you want to change]',
 		handler: async ({args, exec, ui}) => {
 			const request = args.trim();
 			// shortcut: macOS and Linux only, add Windows when someone needs it.
@@ -168,6 +169,7 @@ export default function (cmd: ModApi): void {
 				if (opened?.code !== 0) ui.notify(`Open ${url} in your browser.`);
 			};
 			try {
+				if (request === 'undo') return {message: await undoAndroidTv(dir, exec, ui)};
 				const isNew = !existsSync(dir);
 				if (isNew) {
 					ui.toast('Downloading CleanFrame, this can take a few minutes...', {durationMs: 300_000});

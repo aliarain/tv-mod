@@ -5,22 +5,8 @@ import {isIPv4} from 'node:net';
 import {networkInterfaces} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-
-type Exec = (call: {
-	command: string;
-	args?: string[];
-	cwd?: string;
-	signal?: AbortSignal;
-}) => Promise<{stdout: string; stderr: string; code: number | null}>;
-
-type Ui = {
-	select(question: {title: string; options: {label: string; description: string}[]}): Promise<string | undefined>;
-	input(question: {title: string; placeholder?: string}): Promise<string | undefined>;
-	notify(message: string): void;
-	setStatus(text: string | null): unknown;
-};
-
-export type Tv = {host: string; localIp: string; name: string; isDeveloperOn: boolean; allowedIp?: string};
+import {askAndroidTv, putOnAndroidTv} from './android.ts';
+import {download, plain, type Exec, type Tv, type Ui} from './shared.ts';
 
 type Session = {accessToken: string; userId: string};
 
@@ -33,19 +19,6 @@ const CA_URL =
 const SIGN_IN_URL = 'https://account.samsung.com/mobile/account/check.do?serviceID=v285zxnl3h&actionID=StartOAuth2&accessToken=Y';
 const SIGN_IN_PATH = '/signin/callback';
 const SIGN_IN_MS = 300_000;
-
-// TV names come from the network, so keep only plain text.
-const plain = (value: unknown): string =>
-	String(value ?? '')
-		.replace(/[^\p{L}\p{N} .,_()[\]'-]/gu, '')
-		.trim()
-		.slice(0, 60);
-
-async function download(url: string, init?: RequestInit): Promise<Response> {
-	const response = await fetch(url, {signal: AbortSignal.timeout(120_000), ...init});
-	if (!response.ok) throw new Error(`${new URL(url).host} answered ${response.status}`);
-	return response;
-}
 
 export async function askTv(host: string, localIp: string, port = 8001): Promise<Tv | undefined> {
 	try {
@@ -65,6 +38,9 @@ export async function askTv(host: string, localIp: string, port = 8001): Promise
 	}
 }
 
+const askAnyTv = async (host: string, localIp: string): Promise<Tv | undefined> =>
+	(await Promise.all([askTv(host, localIp), askAndroidTv(host, localIp)])).find(tv => tv !== undefined);
+
 function localAddresses(): string[] {
 	return Object.values(networkInterfaces())
 		.flatMap(list => list ?? [])
@@ -73,10 +49,10 @@ function localAddresses(): string[] {
 }
 
 // shortcut: looks at the 254 nearest addresses, read the real netmask if a bigger home network needs it.
-async function findTvs(): Promise<Tv[]> {
+export async function findTvs(): Promise<Tv[]> {
 	const asks = localAddresses().flatMap(localIp => {
 		const prefix = localIp.slice(0, localIp.lastIndexOf('.') + 1);
-		return Array.from({length: 254}, (_, i) => askTv(prefix + (i + 1), localIp));
+		return Array.from({length: 254}, (_, i) => askAnyTv(prefix + (i + 1), localIp));
 	});
 	const found = (await Promise.all(asks)).filter(tv => tv !== undefined);
 	return [...new Map(found.map(tv => [tv.host, tv])).values()];
@@ -268,20 +244,20 @@ export function explainFailure(output: string): string {
 	return `The TV said: ${output.trim().split('\n').slice(-3).join(' ').slice(-300)}`;
 }
 
-async function chooseTv(ui: Ui): Promise<Tv | undefined> {
+async function chooseTv(ui: Ui, find: typeof findTvs): Promise<Tv | undefined> {
 	for (;;) {
-		ui.setStatus('Looking for your Samsung TV...');
-		const tvs = await findTvs();
+		ui.setStatus('Looking for your TV...');
+		const tvs = await find();
 		if (tvs.length === 1) return tvs[0];
 		const labels = new Map(tvs.map(tv => [`${tv.name} (${tv.host})`, tv]));
 		const choice = await ui.select({
 			title: tvs.length
 				? 'Which TV?'
-				: 'No Samsung TV found. Turn the TV on (not Art Mode) and put it on the same Wi-Fi as this computer.',
+				: 'No Samsung or Android TV found. Turn the TV on (not Art Mode) and put it on the same Wi-Fi as this computer.',
 			options: [
 				...[...labels.keys()].map(label => ({label, description: 'Use this TV'})),
 				{label: 'Look again', description: 'On a Mac, also allow your terminal under Privacy & Security, Local Network'},
-				{label: 'Type its address', description: 'On the TV: Settings, Connection, Network, Network Status, IP Settings'},
+				{label: 'Type its address', description: "It is in the TV's network settings"},
 				{label: 'Not now', description: 'Keep the design in the browser'},
 			],
 		});
@@ -292,15 +268,21 @@ async function chooseTv(ui: Ui): Promise<Tv | undefined> {
 			const prefix = host.slice(0, host.lastIndexOf('.') + 1);
 			const addresses = localAddresses();
 			const localIp = addresses.find(address => address.startsWith(prefix)) ?? addresses[0];
-			const tv = isIPv4(host) && localIp ? await askTv(host, localIp) : undefined;
+			const tv = isIPv4(host) && localIp ? await askAnyTv(host, localIp) : undefined;
 			if (tv) return tv;
-			ui.notify(`No Samsung TV answered at ${plain(host) || 'that address'}.`);
+			ui.notify(`No Samsung or Android TV answered at ${plain(host) || 'that address'}.`);
 		} else if (choice !== 'Look again') return undefined;
 	}
 }
 
 // Finds the TV, connects, makes the certificates, installs and opens the app.
-export async function putOnTv(dir: string, exec: Exec, ui: Ui, openUrl: (url: string) => Promise<void>): Promise<string> {
+export async function putOnTv(
+	dir: string,
+	exec: Exec,
+	ui: Ui,
+	openUrl: (url: string) => Promise<void>,
+	find = findTvs,
+): Promise<string> {
 	const stopped = 'Stopped. Your design is still in the browser. Type /tv install when you are ready.';
 	let done: string | null = null;
 	const step = (text: string): void => {
@@ -308,18 +290,25 @@ export async function putOnTv(dir: string, exec: Exec, ui: Ui, openUrl: (url: st
 		ui.setStatus(text);
 	};
 	try {
-		if (!prepareIdentity(dir))
-			return 'You already have your own signing setup in .local/signing.json, so nothing was changed. Use `pnpm package`, then `pnpm tv:install`.';
-		let tv = await chooseTv(ui);
+		let tv = await chooseTv(ui, find);
 		if (!tv) return stopped;
 		const go = await ui.select({
-			title: `Put your design on ${tv.name}? It is added as a normal app. Your Home button and startup stay as they are.`,
+			title: `Put your design on ${tv.name}? It is added as a normal app${tv.isAndroid ? ', and you choose about the Home button next' : '. Your Home button and startup stay as they are'}.`,
 			options: [
-				{label: 'Yes, put it on this TV', description: "Gets Samsung's connection tool (1 MB), then connects and installs"},
+				{label: 'Yes, put it on this TV', description: tv.isAndroid
+						? "Connects and installs. Gets Google's adb tool (17 MB, Android SDK licence) if you do not have it"
+						: "Gets Samsung's connection tool (1 MB), then connects and installs"},
 				{label: 'Not now', description: 'Keep the design in the browser'},
 			],
 		});
 		if (!go?.startsWith('Yes')) return stopped;
+		if (tv.isAndroid) {
+			const result = await putOnAndroidTv(dir, exec, ui, tv);
+			if (result.startsWith('✓')) done = `TV ✓ ${tv.name}`;
+			return result;
+		}
+		if (!prepareIdentity(dir))
+			return 'You already have your own signing setup in .local/signing.json, so nothing was changed. Use `pnpm package`, then `pnpm tv:install`.';
 		step("Getting Samsung's connection tool...");
 		const sdb = await getSdb(dir, exec);
 		if ((await exec({command: sdb, args: ['version']})).code !== 0)
