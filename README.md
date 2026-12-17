@@ -2,7 +2,9 @@
 
 Replace the cluttered Samsung Smart Hub look with a clean home screen of your own. `tv-mod` is a [Command Code](https://commandcode.ai) mod: type `/tv`, pick one of six designs, and your coding agent customises it and walks you through putting it on your Samsung Frame (Tizen) TV.
 
-![Drift, a custom Samsung Frame TV home screen listing streaming apps over a misty coast](images/drift.jpg)
+[![Film of six custom Samsung Frame TV home screens hanging on a gallery wall](images/tv-mod.gif)](images/tv-mod.mp4)
+
+[Watch the 33-second film with sound](images/tv-mod.mp4)
 
 ## Six TV home screen designs
 
@@ -53,5 +55,7 @@ Command Code asks before it touches files outside your current folder. Run `cmd`
 Built on [CleanFrame](https://github.com/nthnclrk/CleanFrame) by Nathan Clark (MIT code; its photos, fonts and logos have their own terms). This mod downloads CleanFrame and does not bundle it.
 
 Photos in the screenshots: [Ganapathy Kumar](https://unsplash.com/photos/n4VMQZIkgDg) (Drift) and [Hendrik Morkel](https://unsplash.com/photos/a-green-aurora-bore-over-a-body-of-water-uMHcl-SJ8Ko) (Aurora) on Unsplash, and [Hokusai's Red Fuji](https://www.metmuseum.org/art/collection/search/57007) from The Met (Museum).
+
+Music in the film: "Five" by Michael Ramir C., from [Mixkit](https://mixkit.co/license/#musicFree) under its free licence.
 
 App names and logos belong to their owners. This project is not affiliated with Samsung or any streaming service.
